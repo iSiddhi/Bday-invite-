@@ -1,0 +1,450 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Vedant Kapil — Turns ONE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B14;
+    --ink2:#14121f;
+    --lime:#C6FF3D;
+    --pink:#FF2E9A;
+    --purple:#8B5CF6;
+    --cyan:#34E4EA;
+    --cream:#FFF8E7;
+    --display: 'Fredoka', system-ui, sans-serif;
+    --body: 'Space Grotesk', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:var(--ink);
+    font-family:var(--body);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #stage{
+    position:relative;
+    width:100%;
+    height:100vh;
+    max-width:520px;
+    margin:0 auto;
+    background:radial-gradient(120% 100% at 50% -10%, #1c1730 0%, #0B0B14 60%);
+    overflow:hidden;
+    border-left:1px solid #1c1a28;
+    border-right:1px solid #1c1a28;
+  }
+
+  /* ---- story progress bars ---- */
+  #bars{
+    position:absolute; top:14px; left:14px; right:14px;
+    display:flex; gap:6px; z-index:50;
+  }
+  .bar{ flex:1; height:4px; border-radius:4px; background:rgba(255,255,255,0.18); overflow:hidden; }
+  .bar-fill{ height:100%; width:0%; background:var(--cream); border-radius:4px; }
+  .bar.done .bar-fill{ width:100%; }
+  .bar.active .bar-fill{ animation: fillbar linear forwards; }
+  @keyframes fillbar{ from{width:0%;} to{width:100%;} }
+
+  #topmeta{
+    position:absolute; top:28px; left:14px; right:14px; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    font-family:var(--mono); font-size:11px; color:var(--cream); opacity:0.85;
+    letter-spacing:0.3px;
+  }
+  #topmeta .who{ display:flex; align-items:center; gap:8px; }
+  .avatar{
+    width:22px;height:22px;border-radius:50%;
+    background:conic-gradient(var(--pink),var(--purple),var(--cyan),var(--lime),var(--pink));
+  }
+  #muteBtn, #playBtn{
+    background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.25);
+    color:var(--cream); border-radius:20px; padding:3px 10px; font-family:var(--mono);
+    font-size:11px; cursor:pointer;
+  }
+
+  /* tap zones */
+  .tapzone{ position:absolute; top:0; bottom:0; width:35%; z-index:40; }
+  #tapLeft{ left:0; } #tapRight{ right:0; }
+
+  .scene{
+    position:absolute; inset:0;
+    display:none;
+    flex-direction:column; align-items:center; justify-content:center;
+    padding:70px 28px 40px;
+    text-align:center;
+  }
+  .scene.active{ display:flex; }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:2px;
+    text-transform:uppercase; color:var(--lime);
+    border:1px solid rgba(198,255,61,0.4);
+    padding:5px 12px; border-radius:20px;
+    margin-bottom:22px; opacity:0;
+    animation: pop 0.5s ease forwards;
+  }
+  .headline{
+    font-family:var(--display); font-weight:700;
+    font-size:44px; line-height:1.08; color:var(--cream);
+    margin:0 0 14px; opacity:0;
+    animation: rise 0.6s 0.15s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+  .headline .hl{ color:var(--pink); }
+  .headline .hl2{ color:var(--lime); }
+  .headline .hl3{ color:var(--cyan); }
+  .sub{
+    font-family:var(--body); font-size:17px; color:rgba(255,248,231,0.82);
+    max-width:340px; line-height:1.5; opacity:0;
+    animation: rise 0.6s 0.35s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+  .stamp{
+    font-family:var(--mono); font-size:12px; color:var(--ink);
+    background:var(--lime); padding:6px 14px; border-radius:6px;
+    transform:rotate(-6deg); display:inline-block; margin-top:22px;
+    opacity:0; animation: stampin 0.5s 0.6s cubic-bezier(.34,1.56,.64,1) forwards;
+    font-weight:700; letter-spacing:0.5px;
+  }
+  @keyframes pop{ from{opacity:0; transform:translateY(-8px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes rise{ from{opacity:0; transform:translateY(18px);} to{opacity:1; transform:translateY(0);} }
+  @keyframes stampin{ from{opacity:0; transform:rotate(-6deg) scale(0.5);} to{opacity:1; transform:rotate(-6deg) scale(1);} }
+
+  /* floating emoji/blobs */
+  .float{
+    position:absolute; font-size:34px; filter:drop-shadow(0 4px 12px rgba(0,0,0,0.4));
+    animation: floaty 4.5s ease-in-out infinite;
+  }
+  @keyframes floaty{ 0%,100%{transform:translateY(0) rotate(0deg);} 50%{transform:translateY(-18px) rotate(8deg);} }
+
+  .blob{
+    position:absolute; border-radius:50%; filter:blur(50px); opacity:0.45; z-index:0;
+  }
+
+  /* Scene 4 cake */
+  .cake-wrap{ position:relative; margin-bottom:24px; }
+  .cake{ font-size:90px; animation: cakeIn 0.7s cubic-bezier(.34,1.56,.64,1) forwards, wiggle 3s 0.8s ease-in-out infinite; opacity:0; }
+  @keyframes cakeIn{ from{opacity:0; transform:scale(0.4) translateY(30px);} to{opacity:1; transform:scale(1) translateY(0);} }
+  @keyframes wiggle{ 0%,100%{transform:rotate(-2deg);} 50%{transform:rotate(2deg);} }
+  .candle-num{
+    position:absolute; top:-6px; left:50%; transform:translateX(-50%);
+    font-family:var(--display); font-weight:700; font-size:28px; color:var(--lime);
+    text-shadow:0 0 12px rgba(198,255,61,0.7);
+    animation: flicker 1.2s ease-in-out infinite;
+  }
+  @keyframes flicker{ 0%,100%{opacity:1;} 50%{opacity:0.7;} }
+
+  /* invite card */
+  .invite-card{
+    background:linear-gradient(145deg, rgba(139,92,246,0.18), rgba(255,46,154,0.12));
+    border:1px solid rgba(255,248,231,0.25);
+    border-radius:20px; padding:24px 22px; width:100%; max-width:340px;
+    backdrop-filter:blur(6px);
+    opacity:0; animation: rise 0.6s 0.4s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+  .invite-row{ display:flex; align-items:flex-start; gap:12px; text-align:left; margin-bottom:16px; }
+  .invite-row:last-child{ margin-bottom:0; }
+  .invite-ic{ font-size:20px; margin-top:1px; }
+  .invite-label{ font-family:var(--mono); font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--cyan); margin-bottom:3px; }
+  .invite-val{ font-family:var(--body); font-weight:500; font-size:15px; color:var(--cream); line-height:1.35; }
+
+  /* confetti */
+  .confetti-piece{
+    position:absolute; top:-20px; width:8px; height:14px; opacity:0.9;
+    animation: confetti-fall linear infinite;
+  }
+  @keyframes confetti-fall{
+    to{ transform: translateY(115vh) rotate(720deg); }
+  }
+
+  /* replay */
+  .replay-btn{
+    margin-top:26px; font-family:var(--display); font-weight:600; font-size:15px;
+    background:var(--pink); color:var(--cream); border:none; padding:12px 26px;
+    border-radius:30px; cursor:pointer; box-shadow:0 8px 24px rgba(255,46,154,0.35);
+    opacity:0; animation: rise 0.6s 0.6s cubic-bezier(.2,.9,.25,1) forwards;
+  }
+  .ticker-wrap{
+    position:absolute; bottom:0; left:0; right:0; height:34px;
+    background:var(--cream); overflow:hidden; z-index:30;
+    display:flex; align-items:center;
+  }
+  .ticker{
+    display:inline-flex; white-space:nowrap; font-family:var(--mono);
+    font-size:12px; font-weight:700; color:var(--ink); letter-spacing:0.5px;
+    animation: tickerscroll 14s linear infinite;
+  }
+  .ticker span{ margin-right:26px; }
+  @keyframes tickerscroll{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+
+  @media (max-width:380px){
+    .headline{ font-size:34px; }
+    .cake{ font-size:70px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <div id="bars"></div>
+  <div id="topmeta">
+    <div class="who"><div class="avatar"></div> vedant_turns_1</div>
+    <div style="display:flex; gap:6px;">
+      <button id="playBtn">⏸</button>
+    </div>
+  </div>
+
+  <div id="tapLeft" class="tapzone"></div>
+  <div id="tapRight" class="tapzone"></div>
+
+  <!-- SCENE 1 : cold open -->
+  <div class="scene active" data-scene="0">
+    <div class="blob" style="width:260px;height:260px; background:var(--pink); top:-60px; left:-60px;"></div>
+    <div class="blob" style="width:220px;height:220px; background:var(--purple); bottom:-40px; right:-40px;"></div>
+    <div class="float" style="top:14%; left:10%; animation-delay:0s;">🎈</div>
+    <div class="float" style="top:20%; right:8%; animation-delay:1s;">✨</div>
+    <div class="eyebrow">breaking news</div>
+    <h1 class="headline">someone's <span class="hl">ONE</span><br>era just dropped</h1>
+    <p class="sub">it's giving main character energy. no notes.</p>
+    <div class="stamp">🍼 VEDANT KAPIL</div>
+  </div>
+
+  <!-- SCENE 2 : hype -->
+  <div class="scene" data-scene="1">
+    <div class="blob" style="width:240px;height:240px; background:var(--lime); top:-50px; right:-70px;"></div>
+    <div class="float" style="bottom:16%; left:12%; animation-delay:0.4s;">👶</div>
+    <div class="float" style="top:16%; left:14%; animation-delay:1.2s;">💫</div>
+    <div class="eyebrow">certified facts</div>
+    <h1 class="headline">rizz level: <span class="hl2">unmatched</span><br>since day one</h1>
+    <p class="sub">crawling era, babbling era, being the whole vibe of the room era — Vedant's been eating since birth 🍽️</p>
+  </div>
+
+  <!-- SCENE 3 : titles -->
+  <div class="scene" data-scene="2">
+    <div class="blob" style="width:240px;height:240px; background:var(--cyan); bottom:-60px; left:-50px;"></div>
+    <div class="float" style="top:12%; right:10%; animation-delay:0.6s;">👑</div>
+    <div class="eyebrow">official titles</div>
+    <h1 class="headline">professional<br><span class="hl3">vibe curator</span></h1>
+    <p class="sub">chief nap officer • snack goblin in training • undefeated in the cuteness Olympics</p>
+  </div>
+
+  <!-- SCENE 4 : cake -->
+  <div class="scene" data-scene="3">
+    <div class="blob" style="width:260px;height:260px; background:var(--pink); top:-40px; left:-70px;"></div>
+    <div class="eyebrow">it's cake o'clock</div>
+    <div class="cake-wrap">
+      <div class="candle-num">1</div>
+      <div class="cake">🎂</div>
+    </div>
+    <h1 class="headline" style="font-size:32px;">time to secure<br>the <span class="hl">bag</span> — i mean cake</h1>
+    <p class="sub">one (1) candle. infinite (∞) cuteness.</p>
+  </div>
+
+  <!-- SCENE 5 : invite details -->
+  <div class="scene" data-scene="4">
+    <div class="blob" style="width:220px;height:220px; background:var(--purple); top:-50px; right:-50px;"></div>
+    <div class="eyebrow">save the date, bestie</div>
+    <h1 class="headline" style="font-size:30px; margin-bottom:20px;">pull up or it's<br><span class="hl2">giving FOMO</span></h1>
+    <div class="invite-card">
+      <div class="invite-row">
+        <div class="invite-ic">📅</div>
+        <div>
+          <div class="invite-label">the date</div>
+          <div class="invite-val">5th August</div>
+        </div>
+      </div>
+      <div class="invite-row">
+        <div class="invite-ic">📍</div>
+        <div>
+          <div class="invite-label">the venue</div>
+          <div class="invite-val">Hotel Royal Residency<br>Ambala Rd, Opp. Kalpana Cinema,<br>Purani Mandi, Saharanpur, UP 247001</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 6 : closing -->
+  <div class="scene" data-scene="5">
+    <div id="confettiHost"></div>
+    <div class="eyebrow">final boss energy</div>
+    <h1 class="headline">see you there,<br><span class="hl">it's bestie behavior</span></h1>
+    <p class="sub">Happy 1st Birthday, Vedant Kapil 🎉 let's get this celebration trending</p>
+    <button class="replay-btn" id="replayBtn">↻ replay the hype</button>
+  </div>
+
+  <div class="ticker-wrap">
+    <div class="ticker" id="tickerText"></div>
+  </div>
+
+</div>
+
+<script>
+  const scenes = document.querySelectorAll('.scene');
+  const barsHost = document.getElementById('bars');
+  const total = scenes.length;
+  const DURATION = 4200; // ms per scene
+  let current = 0;
+  let playing = true;
+  let timer = null;
+  let startTime = 0;
+  let remaining = DURATION;
+
+  // build progress bars
+  for(let i=0;i<total;i++){
+    const b = document.createElement('div');
+    b.className='bar';
+    b.innerHTML='<div class="bar-fill"></div>';
+    barsHost.appendChild(b);
+  }
+  const barEls = barsHost.querySelectorAll('.bar');
+
+  function showScene(idx, resetAnims=true){
+    scenes.forEach((s,i)=>{
+      s.classList.toggle('active', i===idx);
+    });
+    barEls.forEach((b,i)=>{
+      b.classList.remove('active','done');
+      const fill = b.querySelector('.bar-fill');
+      fill.style.animation='none';
+      fill.style.width = i<idx ? '100%' : '0%';
+      if(i<idx) b.classList.add('done');
+    });
+    if(resetAnims){
+      // retrigger CSS animations inside the active scene
+      const active = scenes[idx];
+      const animated = active.querySelectorAll('.eyebrow,.headline,.sub,.stamp,.cake,.invite-card,.replay-btn');
+      animated.forEach(el=>{
+        el.style.animation='none';
+        void el.offsetWidth;
+        el.style.animation='';
+      });
+    }
+    startBar(idx);
+  }
+
+  function startBar(idx){
+    const bar = barEls[idx];
+    bar.classList.add('active');
+    const fill = bar.querySelector('.bar-fill');
+    fill.style.width='0%';
+    void fill.offsetWidth;
+    fill.style.animationDuration = DURATION+'ms';
+    fill.style.animation = 'fillbar '+DURATION+'ms linear forwards';
+  }
+
+  function next(){
+    if(current < total-1){
+      current++;
+      showScene(current);
+      remaining = DURATION;
+      if(playing) scheduleNext();
+    } else {
+      pause();
+      barEls[current].classList.add('done');
+    }
+  }
+
+  function prev(){
+    if(current>0){
+      current--;
+      showScene(current);
+      remaining = DURATION;
+      if(playing) scheduleNext();
+    }
+  }
+
+  function scheduleNext(){
+    clearTimeout(timer);
+    startTime = Date.now();
+    timer = setTimeout(next, remaining);
+  }
+
+  function pause(){
+    playing = false;
+    clearTimeout(timer);
+    remaining -= (Date.now()-startTime);
+    if(remaining<0) remaining = 0;
+    document.querySelectorAll('.bar-fill').forEach(f=>{
+      const cs = getComputedStyle(f);
+      f.style.width = cs.width;
+      f.style.animation='none';
+    });
+    document.getElementById('playBtn').textContent='▶';
+  }
+
+  function resume(){
+    if(current>=total-1) return;
+    playing = true;
+    const bar = barEls[current];
+    const fill = bar.querySelector('.bar-fill');
+    const currentWidthPx = fill.getBoundingClientRect().width;
+    const fullWidthPx = bar.getBoundingClientRect().width;
+    fill.style.width = currentWidthPx+'px';
+    void fill.offsetWidth;
+    fill.style.transition = 'width '+remaining+'ms linear';
+    requestAnimationFrame(()=>{ fill.style.width = fullWidthPx+'px'; });
+    startTime = Date.now();
+    timer = setTimeout(()=>{ fill.style.transition=''; next(); }, remaining);
+    document.getElementById('playBtn').textContent='⏸';
+  }
+
+  document.getElementById('playBtn').addEventListener('click', ()=>{
+    if(playing) pause(); else resume();
+  });
+
+  document.getElementById('tapLeft').addEventListener('click', prev);
+  document.getElementById('tapRight').addEventListener('click', next);
+
+  document.getElementById('replayBtn').addEventListener('click', (e)=>{
+    e.stopPropagation();
+    current = 0;
+    remaining = DURATION;
+    playing = true;
+    document.getElementById('playBtn').textContent='⏸';
+    showScene(0);
+    scheduleNext();
+    spawnConfetti(0);
+  });
+
+  // init
+  showScene(0);
+  scheduleNext();
+
+  // ticker content
+  const tickerItems = ["🎉 VEDANT TURNS 1", "📅 5TH AUGUST", "📍 HOTEL ROYAL RESIDENCY, SAHARANPUR", "🍼 BIG BABY ENERGY", "💅 PULL UP BESTIE"];
+  const tickerText = document.getElementById('tickerText');
+  tickerText.innerHTML = (tickerItems.concat(tickerItems)).map(t=>`<span>${t}</span>`).join('');
+
+  // confetti for closing scene
+  const colors = ['#FF2E9A','#C6FF3D','#8B5CF6','#34E4EA','#FFF8E7'];
+  function spawnConfetti(delay){
+    const host = document.getElementById('confettiHost');
+    host.innerHTML='';
+    for(let i=0;i<40;i++){
+      const p = document.createElement('div');
+      p.className='confetti-piece';
+      p.style.left = Math.random()*100+'%';
+      p.style.background = colors[Math.floor(Math.random()*colors.length)];
+      p.style.animationDuration = (2.5+Math.random()*2)+'s';
+      p.style.animationDelay = (Math.random()*1.5)+'s';
+      p.style.borderRadius = Math.random()>0.5 ? '50%' : '2px';
+      host.appendChild(p);
+    }
+  }
+
+  // trigger confetti when scene 6 becomes active
+  const observer = new MutationObserver(()=>{
+    if(scenes[5].classList.contains('active')){
+      spawnConfetti(0);
+    }
+  });
+  observer.observe(scenes[5], {attributes:true, attributeFilter:['class']});
+</script>
+
+</body>
+</html>
